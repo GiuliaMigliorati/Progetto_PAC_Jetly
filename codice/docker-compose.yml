@@ -1,0 +1,31 @@
+services:
+  jetly:
+    build: backend
+    container_name: jetly
+    ports:
+      - "8080:8080" # Maps port 8080 on the host to port 8080 in the container
+    depends_on:
+      - db-jetly
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db-jetly:5432/jetly
+      - SPRING_DATASOURCE_USERNAME=myuser
+      - SPRING_DATASOURCE_PASSWORD=mypassword
+      - JAVA_OPTS=-Xmx1g -Xms512m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+  db-jetly:
+    image: postgres:14 # Use Postgres version 14
+    container_name: postgres-jetly
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-jetly:/var/lib/postgresql/jetly # Persist database data
+    environment:
+      - POSTGRES_USER=myuser
+      - POSTGRES_PASSWORD=mypassword
+      - POSTGRES_DB=jetly
+    restart: unless-stopped
+
+volumes:
+  pgdata-jetly: # Named volume for Postgres data

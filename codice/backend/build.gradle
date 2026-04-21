@@ -1,0 +1,111 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.4.3'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'
+	id 'pmd'
+	id 'com.github.spotbugs' version '6.0.26'
+	id 'info.solidsoft.pitest' version '1.15.0'
+}
+
+group = 'com.jetly'
+version = '0.0.1-SNAPSHOT'
+description = 'Progetto Spring Boot per Jetly'
+
+java {
+	sourceCompatibility = '17'
+	targetCompatibility = '17'
+}
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'jakarta.validation:jakarta.validation-api'
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	compileOnly 'org.projectlombok:lombok'
+	runtimeOnly 'org.postgresql:postgresql'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'com.h2database:h2'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	finalizedBy jacocoTestReport
+}
+
+jacoco {
+	toolVersion = "0.8.12"
+}
+
+jacocoTestReport {
+	dependsOn test
+	reports {
+		xml.required = true
+		html.required = true
+	}
+}
+
+pmd {
+	consoleOutput = true
+	toolVersion = "7.0.0"
+	ignoreFailures = true
+	ruleSets = [
+        "category/java/errorprone.xml",
+        "category/java/bestpractices.xml",
+        "category/java/design.xml",
+        "category/java/performance.xml",
+        "category/java/security.xml",
+        "category/java/multithreading.xml",
+        "category/java/codestyle.xml"
+    ]
+}
+
+spotbugs {
+    ignoreFailures = true
+}
+
+pitest {
+    junit5PluginVersion = '1.2.1'
+    targetClasses = ['com.jetly.backend.service.*', 'com.jetly.backend.controller.*', 'com.jetly.backend.exception.*']
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+}
+
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask) {
+    reports {
+        html {
+            required = true
+            outputLocation = file("$buildDir/reports/spotbugs/${name}.html")
+        }
+        xml {
+            required = true
+            outputLocation = file("$buildDir/reports/spotbugs/${name}.xml")
+        }
+    }
+}
+
+task qualityReport(type: Exec) {
+    group = "verification"
+    description = "Genera un Unified Quality Dashboard (Lizard + PMD + SpotBugs) con filtri."
+    commandLine 'python', 'generate_quality_report.py'
+}
+
+task dynamicReport(type: Exec) {
+    group = "verification"
+    description = "Genera una Dynamic Quality Dashboard (JaCoCo + PITest) con filtri."
+    commandLine 'python', 'generate_dynamic_quality_report.py'
+}
